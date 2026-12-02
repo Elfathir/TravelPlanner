@@ -39,4 +39,3 @@ public class Transportasi extends ItemAgenda {
         this.jumlahTiket = jumlahTiket;
     }
 }
-
