@@ -2,7 +2,7 @@ package travelplanner.model;
 
 import java.time.LocalDate;
 
-public class PengujianModel {
+public class PengujianModelKedua {
     public static void main(String[] args) {
         LocalDate tanggal = LocalDate.of(2026, 12, 18);
 
