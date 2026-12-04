@@ -1,4 +1,3 @@
-
 package travelplanner.view;
 
 import travelplanner.model.*;
@@ -479,7 +478,6 @@ public class AgendaPanel extends JPanel {
     private void tambahAgenda() {
 
         try {
-
             String idPerjalanan =
                     txtIdPerjalanan.getText().trim();
 
@@ -579,39 +577,7 @@ public class AgendaPanel extends JPanel {
                 );
             }
 
-            HariPerjalanan hari = null;
-
-            // Memeriksa ID agenda duplikat
-            for (HariPerjalanan h : rencana.getDaftarHari()) {
-
-                for (ItemAgenda a : h.getDaftarAgenda()) {
-
-                    if (a.getIdAgenda().equals(idAgenda)) {
-
-                        throw new IllegalArgumentException(
-                                "ID agenda sudah digunakan."
-                        );
-                    }
-                }
-
-                if (h.getTanggal().equals(tanggal)) {
-                    hari = h;
-                }
-            }
-
-            // Menambahkan agenda ke hari perjalanan
-            if (hari == null) {
-
-                hari = new HariPerjalanan(tanggal, "");
-
-                agendaService.tambahAgenda(hari, agenda);
-
-                rencana.tambahHari(hari);
-
-            } else {
-
-                agendaService.tambahAgenda(hari, agenda);
-            }
+            agendaService.tambahAgenda(rencana, agenda);
 
             // Menambahkan data ke tabel
             tableModel.addRow(new Object[]{

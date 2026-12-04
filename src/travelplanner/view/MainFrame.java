@@ -9,7 +9,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public class MainFrame extends JFrame {
-
     private final Color NAVY = UIStyle.NAVY;
     private final Color BLUE = UIStyle.PRIMARY;
     private final Color BACKGROUND = UIStyle.BACKGROUND;
@@ -39,10 +38,7 @@ public class MainFrame extends JFrame {
         RencanaPerjalananService rencanaService =
                 new RencanaPerjalananService();
 
-        // =========================
         // SIDEBAR
-        // =========================
-
         JPanel sidebar = new JPanel(new BorderLayout());
         sidebar.setBackground(NAVY);
         sidebar.setPreferredSize(new Dimension(250, 800));
@@ -69,7 +65,6 @@ public class MainFrame extends JFrame {
         sidebar.add(brandPanel, BorderLayout.NORTH);
 
         // Menu navigasi
-
         JPanel menuPanel = new JPanel();
         menuPanel.setOpaque(false);
         menuPanel.setLayout(
@@ -103,16 +98,12 @@ public class MainFrame extends JFrame {
 
         sidebar.add(footer, BorderLayout.SOUTH);
 
-        // =========================
         // AREA UTAMA
-        // =========================
-
         JPanel mainArea = new JPanel(new BorderLayout(0, 20));
         mainArea.setBackground(BACKGROUND);
         mainArea.setBorder(new EmptyBorder(25, 25, 25, 25));
 
         // Header halaman
-
         JPanel header = new JPanel();
         header.setOpaque(false);
         header.setLayout(
@@ -122,11 +113,9 @@ public class MainFrame extends JFrame {
         pageTitle.setFont(new Font("SansSerif", Font.BOLD, 30));
         pageTitle.setForeground(TEXT);
 
-        pageSubtitle = new JLabel(
-                "Buat dan kelola rencana perjalanan Anda.");
+        pageSubtitle = new JLabel("Buat dan kelola rencana perjalanan Anda.");
 
-        pageSubtitle.setFont(
-                new Font("SansSerif", Font.PLAIN, 14));
+        pageSubtitle.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
         pageSubtitle.setForeground(new Color(100, 116, 139));
 
@@ -136,10 +125,7 @@ public class MainFrame extends JFrame {
 
         mainArea.add(header, BorderLayout.NORTH);
 
-        // =========================
         // HALAMAN KONTEN
-        // =========================
-
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(UIStyle.BACKGROUND);
@@ -147,21 +133,15 @@ public class MainFrame extends JFrame {
 
         contentPanel.add(dashboardPanel, "DASHBOARD");
 
-        contentPanel.add(
-                new RencanaPanel(rencanaService), "RENCANA");
+        contentPanel.add(new RencanaPanel(rencanaService), "RENCANA");
 
-        contentPanel.add(
-                new AgendaPanel(rencanaService), "AGENDA");
+        contentPanel.add(new AgendaPanel(rencanaService), "AGENDA");
 
-        contentPanel.add(
-                new AnggaranPanel(rencanaService), "ANGGARAN");
+        contentPanel.add(new AnggaranPanel(rencanaService), "ANGGARAN");
 
         mainArea.add(contentPanel, BorderLayout.CENTER);
 
-        // =========================
         // AKSI MENU
-        // =========================
-
         btnDashboard.addActionListener(e ->
                 showPage(
                         "DASHBOARD",
@@ -206,9 +186,7 @@ public class MainFrame extends JFrame {
     }
 
     // Membuat tombol sidebar
-
     private JButton createMenuButton(String text) {
-
         JButton button = new JButton(text);
 
         button.setFont(
@@ -258,7 +236,6 @@ public class MainFrame extends JFrame {
     }
 
     // Mengganti halaman aktif
-
     private void showPage(
             String page,
             String title,

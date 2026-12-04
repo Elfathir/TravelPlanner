@@ -1,8 +1,9 @@
-
 package travelplanner.view;
 
 import travelplanner.model.*;
 import travelplanner.service.RencanaPerjalananService;
+import travelplanner.exporter.RencanaPerjalananExporter;
+import java.io.IOException;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -49,6 +50,8 @@ public class RencanaPanel extends JPanel {
                     return false;
                 }
             };
+
+    private final JTable tabel = new JTable(tableModel);
 
     public RencanaPanel(RencanaPerjalananService rencanaService) {
 
@@ -162,13 +165,18 @@ public class RencanaPanel extends JPanel {
                 BorderFactory.createEmptyBorder(16, 18, 16, 18)
         );
 
+        JButton btnEkspor = buatTombol("Ekspor TXT");
+        btnEkspor.addActionListener(e -> eksporRencana());
         JLabel judulTabel = new JLabel("Daftar Perjalanan");
         judulTabel.setFont(new Font("SansSerif", Font.BOLD, 17));
         judulTabel.setForeground(TEXT);
 
-        tabelCard.add(judulTabel, BorderLayout.NORTH);
+        JPanel headerTabel = new JPanel(new BorderLayout());
+        headerTabel.setOpaque(false);
+        headerTabel.add(judulTabel, BorderLayout.WEST);
+        headerTabel.add(btnEkspor, BorderLayout.EAST);
 
-        JTable tabel = new JTable(tableModel);
+        tabelCard.add(headerTabel, BorderLayout.NORTH);
 
         tabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         tabel.setForeground(TEXT);
@@ -386,6 +394,76 @@ public class RencanaPanel extends JPanel {
         lblTotalAnggaran.setText(
                 formatRupiah(totalAnggaran)
         );
+    }
+
+    // Mengekspor rencana perjalanan ke TXT
+    private void eksporRencana() {
+        int barisTerpilih = tabel.getSelectedRow();
+
+        if (barisTerpilih == -1) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih rencana perjalanan yang ingin diekspor.",
+                    "Belum Ada Pilihan",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        int modelRow = tabel.convertRowIndexToModel(barisTerpilih);
+        String id = tableModel.getValueAt(modelRow, 0).toString();
+
+        RencanaPerjalanan rencana = rencanaService.cariRencana(id);
+
+        if (rencana == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Rencana perjalanan tidak ditemukan.",
+                    "Ekspor Gagal",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Simpan Rencana Perjalanan");
+        fileChooser.setSelectedFile(
+                new java.io.File("RencanaPerjalanan_" + id + ".txt")
+        );
+
+        int pilihan = fileChooser.showSaveDialog(this);
+
+        if (pilihan != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        java.io.File file = fileChooser.getSelectedFile();
+        String namaFile = file.getAbsolutePath();
+
+        if (!namaFile.toLowerCase().endsWith(".txt")) {
+            namaFile += ".txt";
+        }
+
+        try {
+            new RencanaPerjalananExporter().eksporKeTxt(
+                    rencana, namaFile
+            );
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Rencana perjalanan berhasil diekspor!",
+                    "Ekspor Berhasil",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+        } catch (IOException | IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Ekspor gagal: " + e.getMessage(),
+                    "Ekspor Gagal",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     // Menambahkan rencana perjalanan
