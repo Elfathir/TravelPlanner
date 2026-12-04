@@ -1,56 +1,59 @@
 package travelplanner.service;
 
 import travelplanner.model.RencanaPerjalanan;
-import java.util.ArrayList;
-import java.util.Collections;
+import travelplanner.repository.RencanaPerjalananRepository;
+import travelplanner.exception.RencanaPerjalananTidakValidException;
+
 import java.util.List;
 
 public class RencanaPerjalananService {
 
-    private List<RencanaPerjalanan> daftarRencana;
+    private final RencanaPerjalananRepository repository;
 
     public RencanaPerjalananService() {
-        this.daftarRencana = new ArrayList<>();
+        this.repository = new RencanaPerjalananRepository();
     }
 
     // Menambahkan rencana perjalanan
     public void tambahRencana(RencanaPerjalanan rencana) {
         if (rencana == null) {
-            throw new IllegalArgumentException(
+            throw new RencanaPerjalananTidakValidException(
                     "Rencana perjalanan tidak boleh kosong.");
         }
-        daftarRencana.add(rencana);
+
+        if (repository.cariBerdasarkanId(
+                rencana.getIdPerjalanan()) != null) {
+            throw new RencanaPerjalananTidakValidException(
+                    "ID perjalanan sudah digunakan.");
+        }
+
+        repository.simpan(rencana);
     }
 
     // Mengambil seluruh daftar rencana perjalanan
     public List<RencanaPerjalanan> getDaftarRencana() {
-        return Collections.unmodifiableList(daftarRencana);
+        return repository.ambilSemua();
     }
 
     // Mencari rencana perjalanan berdasarkan ID
     public RencanaPerjalanan cariRencana(String idPerjalanan) {
-        if (idPerjalanan == null || idPerjalanan.trim().isEmpty()) {
-            throw new IllegalArgumentException(
+        if (idPerjalanan == null
+                || idPerjalanan.trim().isEmpty()) {
+            throw new RencanaPerjalananTidakValidException(
                     "ID perjalanan tidak boleh kosong.");
         }
 
-        for (RencanaPerjalanan rencana : daftarRencana) {
-            if (rencana.getIdPerjalanan().equals(idPerjalanan)) {
-                return rencana;
-            }
-        }
-
-        return null;
+        return repository.cariBerdasarkanId(idPerjalanan);
     }
 
     // Menghapus rencana perjalanan berdasarkan ID
     public boolean hapusRencana(String idPerjalanan) {
-        RencanaPerjalanan rencana = cariRencana(idPerjalanan);
-
-        if (rencana == null) {
-            return false;
+        if (idPerjalanan == null
+                || idPerjalanan.trim().isEmpty()) {
+            throw new RencanaPerjalananTidakValidException(
+                    "ID perjalanan tidak boleh kosong.");
         }
 
-        return daftarRencana.remove(rencana);
+        return repository.hapus(idPerjalanan);
     }
 }

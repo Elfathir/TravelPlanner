@@ -2,9 +2,10 @@ package travelplanner.service;
 
 import travelplanner.model.*;
 import java.time.LocalDate;
+import travelplanner.exception.InputAgendaTidakValidException;
+import travelplanner.exception.RencanaPerjalananTidakValidException;
 
 public class PengujianService {
-
     public static void main(String[] args) {
 
         System.out.println("=== PENGUJIAN SERVICE ===");
@@ -74,5 +75,20 @@ public class PengujianService {
 
         System.out.println("Evaluasi Anggaran: " +
                 anggaranService.evaluasiAnggaran(rencana));
+
+        // 4. Menguji custom exception
+        System.out.println("\n=== PENGUJIAN CUSTOM EXCEPTION ===");
+
+        try {
+            agendaService.tambahAgenda(hari, null);
+        } catch (InputAgendaTidakValidException e) {
+            System.out.println("Exception Agenda: " + e.getMessage());
+        }
+
+        try {
+            rencanaService.tambahRencana(null);
+        } catch (RencanaPerjalananTidakValidException e) {
+            System.out.println("Exception Rencana: " + e.getMessage());
+        }
     }
 }
