@@ -6,7 +6,6 @@ Aplikasi desktop berbasis Java untuk membantu pengguna merencanakan perjalanan, 
   <img src="./dashboard-travelplanner.png" alt="Dashboard TravelPlanner" width="800">
 </p>
 
-
 ## 📌 Tentang Proyek
 
 TravelPlanner merupakan aplikasi perencanaan perjalanan yang dikembangkan menggunakan Java dan Java Swing. Aplikasi ini menerapkan konsep Object-Oriented Programming (OOP), seperti encapsulation, inheritance, abstraction, dan polymorphism.
