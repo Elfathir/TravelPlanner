@@ -1,4 +1,3 @@
-
 package travelplanner.service;
 
 import travelplanner.model.RencanaPerjalanan;
@@ -20,7 +19,6 @@ public class RencanaPerjalananService {
             throw new IllegalArgumentException(
                     "Rencana perjalanan tidak boleh kosong.");
         }
-
         daftarRencana.add(rencana);
     }
 

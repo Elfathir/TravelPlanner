@@ -1,4 +1,3 @@
-
 package travelplanner.service;
 
 import travelplanner.model.*;
