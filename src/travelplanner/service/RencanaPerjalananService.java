@@ -14,6 +14,24 @@ public class RencanaPerjalananService {
         this.repository = new RencanaPerjalananRepository();
     }
 
+    // Membuat ID perjalanan otomatis dengan format RP001, RP002, dan seterusnya
+    public String buatIdPerjalananOtomatis() {
+        int nomorTerbesar = 0;
+
+        for (RencanaPerjalanan rencana : repository.ambilSemua()) {
+            String id = rencana.getIdPerjalanan();
+
+            if (id != null && id.matches("RP\\d+")) {
+                int nomor = Integer.parseInt(id.substring(2));
+                if (nomor > nomorTerbesar) {
+                    nomorTerbesar = nomor;
+                }
+            }
+        }
+
+        return String.format("RP%03d", nomorTerbesar + 1);
+    }
+
     // Menambahkan rencana perjalanan
     public void tambahRencana(RencanaPerjalanan rencana) {
         if (rencana == null) {
