@@ -3,8 +3,9 @@ package travelplanner.view;
 import travelplanner.model.*;
 import travelplanner.service.RencanaPerjalananService;
 import travelplanner.exporter.RencanaPerjalananExporter;
-import java.io.IOException;
 
+import java.io.File;
+import java.io.IOException;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -13,6 +14,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.math.BigDecimal;
 
 public class RencanaPanel extends JPanel {
 
@@ -24,8 +26,9 @@ public class RencanaPanel extends JPanel {
     private static final Color BORDER = new Color(203, 213, 225);
 
     private final RencanaPerjalananService rencanaService;
+    private final RencanaPerjalananExporter exporter =
+            new RencanaPerjalananExporter();
 
-    private final JTextField txtId = new JTextField();
     private final JTextField txtNama = new JTextField();
     private final JTextField txtTujuan = new JTextField();
     private final JTextField txtAnggaran = new JTextField();
@@ -36,13 +39,17 @@ public class RencanaPanel extends JPanel {
     private final JLabel lblTotalPerjalanan = new JLabel("0");
     private final JLabel lblTotalAnggaran = new JLabel("Rp0");
 
-    private double totalAnggaran = 0;
+    private final JLabel judulForm = new JLabel("Tambah Rencana Baru");
+    private final JButton btnTambah = buatTombol("+ Tambah Rencana");
+
+    // Menyimpan ID perjalanan yang sedang diedit
+    private String idSedangDiedit = null;
 
     private final DefaultTableModel tableModel =
             new DefaultTableModel(
                     new String[]{
                             "ID", "Nama Perjalanan", "Tujuan",
-                            "Anggaran", "Jenis Anggaran"
+                            "Anggaran", "Jenis Anggaran", "Edit", "Hapus"
                     }, 0
             ) {
                 @Override
@@ -53,11 +60,12 @@ public class RencanaPanel extends JPanel {
 
     private final JTable tabel = new JTable(tableModel);
 
+
     public RencanaPanel(RencanaPerjalananService rencanaService) {
 
         this.rencanaService = rencanaService;
 
-        setLayout(new BorderLayout(0, 18));
+        setLayout(new BorderLayout(0, 10));
         setBackground(BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
 
@@ -66,7 +74,6 @@ public class RencanaPanel extends JPanel {
         bagianAtas.setLayout(new BoxLayout(bagianAtas, BoxLayout.Y_AXIS));
         bagianAtas.setOpaque(false);
 
-        // Judul halaman
         JLabel judul = new JLabel("Rencana Perjalanan");
         judul.setFont(new Font("SansSerif", Font.BOLD, 26));
         judul.setForeground(TEXT);
@@ -83,14 +90,14 @@ public class RencanaPanel extends JPanel {
         bagianAtas.add(judul);
         bagianAtas.add(Box.createVerticalStrut(5));
         bagianAtas.add(deskripsi);
-        bagianAtas.add(Box.createVerticalStrut(18));
+        bagianAtas.add(Box.createVerticalStrut(8));
 
         // Statistik
         JPanel statistik = new JPanel(new GridLayout(1, 2, 15, 0));
         statistik.setOpaque(false);
         statistik.setAlignmentX(Component.LEFT_ALIGNMENT);
         statistik.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 85)
+                new Dimension(Integer.MAX_VALUE, 75)
         );
 
         statistik.add(buatCardStatistik(
@@ -106,26 +113,25 @@ public class RencanaPanel extends JPanel {
         ));
 
         bagianAtas.add(statistik);
-        bagianAtas.add(Box.createVerticalStrut(15));
+        bagianAtas.add(Box.createVerticalStrut(8));
 
         // Card form
         JPanel formCard = new RoundedPanel(Color.WHITE);
-        formCard.setLayout(new BorderLayout(0, 12));
+        formCard.setLayout(new BorderLayout(0, 8));
         formCard.setBorder(
-                BorderFactory.createEmptyBorder(16, 18, 16, 18)
+                BorderFactory.createEmptyBorder(12, 18, 12, 18)
         );
         formCard.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel judulForm = new JLabel("Tambah Rencana Baru");
         judulForm.setFont(new Font("SansSerif", Font.BOLD, 17));
         judulForm.setForeground(TEXT);
 
         formCard.add(judulForm, BorderLayout.NORTH);
 
-        JPanel form = new JPanel(new GridLayout(3, 2, 15, 10));
+        // Form dibuat menjadi 2 baris dan 3 kolom
+        JPanel form = new JPanel(new GridLayout(2, 3, 15, 8));
         form.setOpaque(false);
 
-        styleInput(txtId);
         styleInput(txtNama);
         styleInput(txtTujuan);
         styleInput(txtAnggaran);
@@ -135,25 +141,23 @@ public class RencanaPanel extends JPanel {
         cmbAnggaran.setForeground(TEXT);
         cmbAnggaran.setPreferredSize(new Dimension(150, 34));
 
-        form.add(buatField("ID Perjalanan", txtId));
+        JLabel lblIdOtomatis = new JLabel("Dibuat otomatis");
+        lblIdOtomatis.setFont(new Font("SansSerif", Font.ITALIC, 13));
+        lblIdOtomatis.setForeground(MUTED);
+
+        form.add(buatField("ID Perjalanan", lblIdOtomatis));
         form.add(buatField("Nama Perjalanan", txtNama));
         form.add(buatField("Tujuan", txtTujuan));
         form.add(buatField("Batas Anggaran (Rp)", txtAnggaran));
         form.add(buatField("Jenis Anggaran", cmbAnggaran));
 
-        JButton btnTambah = buatTombol("+ Tambah Rencana");
-
         JPanel panelTombol = new JPanel(new BorderLayout());
         panelTombol.setOpaque(false);
-        panelTombol.setBorder(
-                BorderFactory.createEmptyBorder(19, 0, 0, 0)
-        );
-        panelTombol.add(btnTambah, BorderLayout.CENTER);
 
+        panelTombol.add(btnTambah, BorderLayout.CENTER);
         form.add(panelTombol);
 
         formCard.add(form, BorderLayout.CENTER);
-
         bagianAtas.add(formCard);
 
         add(bagianAtas, BorderLayout.NORTH);
@@ -165,19 +169,41 @@ public class RencanaPanel extends JPanel {
                 BorderFactory.createEmptyBorder(16, 18, 16, 18)
         );
 
-        JButton btnEkspor = buatTombol("Ekspor TXT");
-        btnEkspor.addActionListener(e -> eksporRencana());
+        // Tombol ekspor
+        JButton btnEksporSemua = buatTombol("Ekspor Semua");
+        JButton btnEksporTerpilih = buatTombol("Ekspor Terpilih");
+
+        btnEksporSemua.setPreferredSize(new Dimension(145, 40));
+        btnEksporTerpilih.setPreferredSize(new Dimension(145, 40));
+
+        btnEksporSemua.addActionListener(
+                e -> eksporSemuaRencana()
+        );
+
+        btnEksporTerpilih.addActionListener(
+                e -> eksporRencanaTerpilih()
+        );
+
         JLabel judulTabel = new JLabel("Daftar Perjalanan");
         judulTabel.setFont(new Font("SansSerif", Font.BOLD, 17));
         judulTabel.setForeground(TEXT);
 
         JPanel headerTabel = new JPanel(new BorderLayout());
         headerTabel.setOpaque(false);
+
+        JPanel panelTombolEkspor =
+                new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+
+        panelTombolEkspor.setOpaque(false);
+        panelTombolEkspor.add(btnEksporSemua);
+        panelTombolEkspor.add(btnEksporTerpilih);
+
         headerTabel.add(judulTabel, BorderLayout.WEST);
-        headerTabel.add(btnEkspor, BorderLayout.EAST);
+        headerTabel.add(panelTombolEkspor, BorderLayout.EAST);
 
         tabelCard.add(headerTabel, BorderLayout.NORTH);
 
+        // Styling tabel
         tabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         tabel.setForeground(TEXT);
         tabel.setRowHeight(36);
@@ -199,7 +225,7 @@ public class RencanaPanel extends JPanel {
         );
         tabel.getTableHeader().setReorderingAllowed(false);
 
-        // Warna baris tabel bergantian
+        // Renderer warna baris tabel
         DefaultTableCellRenderer renderer =
                 new DefaultTableCellRenderer() {
 
@@ -238,25 +264,85 @@ public class RencanaPanel extends JPanel {
 
         tabel.setDefaultRenderer(Object.class, renderer);
 
-        tabel.getColumnModel().getColumn(0).setPreferredWidth(65);
-        tabel.getColumnModel().getColumn(1).setPreferredWidth(190);
-        tabel.getColumnModel().getColumn(2).setPreferredWidth(110);
-        tabel.getColumnModel().getColumn(3).setPreferredWidth(125);
-        tabel.getColumnModel().getColumn(4).setPreferredWidth(110);
+        // Renderer tombol Edit
+        tabel.getColumnModel().getColumn(5)
+                .setCellRenderer(new TombolRenderer(
+                        new Color(37, 99, 235)
+                ));
 
+        // Renderer tombol Hapus
+        tabel.getColumnModel().getColumn(6)
+                .setCellRenderer(new TombolRenderer(
+                        new Color(220, 38, 38)
+                ));
+
+        // Lebar kolom
+        tabel.getColumnModel().getColumn(0).setPreferredWidth(65);
+        tabel.getColumnModel().getColumn(1).setPreferredWidth(170);
+        tabel.getColumnModel().getColumn(2).setPreferredWidth(100);
+        tabel.getColumnModel().getColumn(3).setPreferredWidth(115);
+        tabel.getColumnModel().getColumn(4).setPreferredWidth(105);
+        tabel.getColumnModel().getColumn(5).setPreferredWidth(75);
+        tabel.getColumnModel().getColumn(6).setPreferredWidth(75);
+
+        // Event klik tombol Edit dan Hapus
+        tabel.addMouseListener(new MouseAdapter() {
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+
+                int baris = tabel.rowAtPoint(e.getPoint());
+                int kolom = tabel.columnAtPoint(e.getPoint());
+
+                if (baris == -1 || kolom == -1) {
+                    return;
+                }
+
+                int modelRow = tabel.convertRowIndexToModel(baris);
+                int modelColumn =
+                        tabel.convertColumnIndexToModel(kolom);
+
+                String id = tableModel.getValueAt(
+                        modelRow, 0
+                ).toString();
+
+                if (modelColumn == 5) {
+                    editRencana(id);
+                } else if (modelColumn == 6) {
+                    hapusRencana(id);
+                }
+            }
+        });
+
+        // Scroll tabel
         JScrollPane scrollPane = new JScrollPane(tabel);
+
         scrollPane.setBorder(
                 BorderFactory.createLineBorder(
                         new Color(226, 232, 240)
                 )
         );
+
         scrollPane.getViewport().setBackground(Color.WHITE);
+
+        scrollPane.setVerticalScrollBarPolicy(
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
+        );
+
+        scrollPane.setHorizontalScrollBarPolicy(
+                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+        );
 
         tabelCard.add(scrollPane, BorderLayout.CENTER);
 
         add(tabelCard, BorderLayout.CENTER);
 
-        btnTambah.addActionListener(e -> tambahRencana());
+        // Event tombol tambah dan simpan perubahan
+        btnTambah.addActionListener(e -> simpanRencana());
+
+        // Memuat data yang sudah tersedia
+        muatDataRencana();
+        updateStatistik();
     }
 
     // Membuat card statistik
@@ -333,7 +419,6 @@ public class RencanaPanel extends JPanel {
                 );
 
                 g2.dispose();
-
                 super.paintComponent(g);
             }
         };
@@ -368,6 +453,32 @@ public class RencanaPanel extends JPanel {
         return tombol;
     }
 
+    // Renderer untuk tombol pada tabel
+    private class TombolRenderer extends JButton
+            implements javax.swing.table.TableCellRenderer {
+
+        public TombolRenderer(Color warna) {
+            setOpaque(true);
+            setForeground(Color.WHITE);
+            setFont(new Font("SansSerif", Font.BOLD, 11));
+            setFocusPainted(false);
+            setBorderPainted(false);
+            setBackground(warna);
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(
+                JTable table, Object value,
+                boolean isSelected, boolean hasFocus,
+                int row, int column) {
+
+            setText(value == null ? "" : value.toString());
+
+            return this;
+        }
+    }
+
     // Format mata uang rupiah
     private String formatRupiah(double nilai) {
 
@@ -382,6 +493,22 @@ public class RencanaPanel extends JPanel {
         return format.format(nilai);
     }
 
+    // Menghitung total anggaran dari seluruh data
+    private double hitungTotalAnggaran() {
+
+        double total = 0;
+
+        for (RencanaPerjalanan rencana :
+                rencanaService.getDaftarRencana()) {
+
+            if (rencana.getAnggaran() != null) {
+                total += rencana.getAnggaran().getBatasAnggaran();
+            }
+        }
+
+        return total;
+    }
+
     // Memperbarui statistik
     private void updateStatistik() {
 
@@ -392,113 +519,178 @@ public class RencanaPanel extends JPanel {
         );
 
         lblTotalAnggaran.setText(
-                formatRupiah(totalAnggaran)
+                formatRupiah(hitungTotalAnggaran())
         );
     }
 
-    // Mengekspor rencana perjalanan ke TXT
-    private void eksporRencana() {
-        int barisTerpilih = tabel.getSelectedRow();
+    // Memuat data perjalanan ke tabel
+    private void muatDataRencana() {
 
-        if (barisTerpilih == -1) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Pilih rencana perjalanan yang ingin diekspor.",
-                    "Belum Ada Pilihan",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return;
+        tableModel.setRowCount(0);
+
+        for (RencanaPerjalanan rencana :
+                rencanaService.getDaftarRencana()) {
+
+            String jenis =
+                    rencana.getAnggaran() instanceof AnggaranKetat
+                            ? "Ketat"
+                            : "Fleksibel";
+
+            tableModel.addRow(new Object[]{
+                    rencana.getIdPerjalanan(),
+                    rencana.getNamaPerjalanan(),
+                    rencana.getTujuan(),
+                    formatRupiah(
+                            rencana.getAnggaran().getBatasAnggaran()
+                    ),
+                    jenis,
+                    "Edit",
+                    "Hapus"
+            });
         }
+    }
 
-        int modelRow = tabel.convertRowIndexToModel(barisTerpilih);
-        String id = tableModel.getValueAt(modelRow, 0).toString();
+    // Mengatur form ke mode tambah
+    private void resetForm() {
 
-        RencanaPerjalanan rencana = rencanaService.cariRencana(id);
+        idSedangDiedit = null;
+
+        txtNama.setText("");
+        txtTujuan.setText("");
+        txtAnggaran.setText("");
+
+        cmbAnggaran.setSelectedIndex(0);
+
+        judulForm.setText("Tambah Rencana Baru");
+        btnTambah.setText("+ Tambah Rencana");
+
+        txtNama.requestFocus();
+    }
+
+    // Memilih data untuk diedit
+    private void editRencana(String id) {
+
+        RencanaPerjalanan rencana =
+                rencanaService.cariRencana(id);
 
         if (rencana == null) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Rencana perjalanan tidak ditemukan.",
-                    "Ekspor Gagal",
-                    JOptionPane.ERROR_MESSAGE
+                    "Data Tidak Ditemukan",
+                    JOptionPane.WARNING_MESSAGE
             );
+
             return;
         }
 
-        JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Simpan Rencana Perjalanan");
-        fileChooser.setSelectedFile(
-                new java.io.File("RencanaPerjalanan_" + id + ".txt")
+        idSedangDiedit = id;
+
+        txtNama.setText(rencana.getNamaPerjalanan());
+        txtTujuan.setText(rencana.getTujuan());
+
+        txtAnggaran.setText(
+                BigDecimal.valueOf(
+                        rencana.getAnggaran().getBatasAnggaran()
+                ).stripTrailingZeros().toPlainString()
         );
 
-        int pilihan = fileChooser.showSaveDialog(this);
-
-        if (pilihan != JFileChooser.APPROVE_OPTION) {
-            return;
+        if (rencana.getAnggaran() instanceof AnggaranKetat) {
+            cmbAnggaran.setSelectedItem("Ketat");
+        } else {
+            cmbAnggaran.setSelectedItem("Fleksibel");
         }
 
-        java.io.File file = fileChooser.getSelectedFile();
-        String namaFile = file.getAbsolutePath();
+        judulForm.setText("Edit Rencana Perjalanan");
+        btnTambah.setText("Simpan Perubahan");
 
-        if (!namaFile.toLowerCase().endsWith(".txt")) {
-            namaFile += ".txt";
-        }
+        txtNama.requestFocus();
+    }
 
-        try {
-            new RencanaPerjalananExporter().eksporKeTxt(
-                    rencana, namaFile
-            );
+    // Menghapus data perjalanan
+    private void hapusRencana(String id) {
+
+        RencanaPerjalanan rencana =
+                rencanaService.cariRencana(id);
+
+        if (rencana == null) {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Rencana perjalanan berhasil diekspor!",
-                    "Ekspor Berhasil",
+                    "Rencana perjalanan tidak ditemukan.",
+                    "Data Tidak Ditemukan",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        int pilihan = JOptionPane.showConfirmDialog(
+                this,
+                "Apakah Anda yakin ingin menghapus perjalanan "
+                        + rencana.getNamaPerjalanan() + " (" + id + ")?",
+                "Konfirmasi Hapus",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (pilihan != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        boolean berhasil = rencanaService.hapusRencana(id);
+
+        if (berhasil) {
+
+            if (id.equals(idSedangDiedit)) {
+                resetForm();
+            }
+
+            muatDataRencana();
+            updateStatistik();
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Rencana perjalanan berhasil dihapus.",
+                    "Berhasil",
                     JOptionPane.INFORMATION_MESSAGE
             );
 
-        } catch (IOException | IllegalArgumentException e) {
+        } else {
+
             JOptionPane.showMessageDialog(
                     this,
-                    "Ekspor gagal: " + e.getMessage(),
-                    "Ekspor Gagal",
+                    "Rencana perjalanan gagal dihapus.",
+                    "Gagal",
                     JOptionPane.ERROR_MESSAGE
             );
         }
     }
 
-    // Menambahkan rencana perjalanan
-    private void tambahRencana() {
+    // Menyimpan rencana baru atau perubahan rencana
+    private void simpanRencana() {
 
         try {
 
-            String id = txtId.getText().trim();
             String nama = txtNama.getText().trim();
             String tujuan = txtTujuan.getText().trim();
+            String teksAnggaran = txtAnggaran.getText().trim();
 
-            if (id.isEmpty() || nama.isEmpty()
-                    || tujuan.isEmpty()
-                    || txtAnggaran.getText().trim().isEmpty()) {
+            if (nama.isEmpty() || tujuan.isEmpty()
+                    || teksAnggaran.isEmpty()) {
 
                 throw new IllegalArgumentException(
                         "Semua kolom wajib diisi."
                 );
             }
 
-            double batas = Double.parseDouble(
-                    txtAnggaran.getText().trim()
-            );
+            double batas = Double.parseDouble(teksAnggaran);
 
             if (!Double.isFinite(batas) || batas <= 0) {
 
                 throw new IllegalArgumentException(
                         "Anggaran harus lebih dari 0."
-                );
-            }
-
-            if (rencanaService.cariRencana(id) != null) {
-
-                throw new IllegalArgumentException(
-                        "ID perjalanan sudah digunakan."
                 );
             }
 
@@ -513,38 +705,62 @@ public class RencanaPanel extends JPanel {
                 anggaran = new AnggaranFleksibel(batas);
             }
 
-            RencanaPerjalanan rencana =
-                    new RencanaPerjalanan(
-                            id, nama, tujuan, anggaran
+            // Jika sedang dalam mode edit
+            if (idSedangDiedit != null) {
+
+                RencanaPerjalanan rencana =
+                        rencanaService.cariRencana(idSedangDiedit);
+
+                if (rencana == null) {
+
+                    throw new IllegalArgumentException(
+                            "Data perjalanan tidak ditemukan."
                     );
+                }
 
-            rencanaService.tambahRencana(rencana);
+                rencana.setNamaPerjalanan(nama);
+                rencana.setTujuan(tujuan);
+                rencana.setAnggaran(anggaran);
 
-            tableModel.addRow(new Object[]{
-                    id,
-                    nama,
-                    tujuan,
-                    formatRupiah(batas),
-                    jenis
-            });
+                String id = idSedangDiedit;
 
-            totalAnggaran += batas;
+                muatDataRencana();
+                updateStatistik();
+                resetForm();
 
-            updateStatistik();
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Rencana perjalanan dengan ID "
+                                + id + " berhasil diperbarui.",
+                        "Berhasil",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Rencana perjalanan berhasil ditambahkan!",
-                    "Berhasil",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            } else {
 
-            txtId.setText("");
-            txtNama.setText("");
-            txtTujuan.setText("");
-            txtAnggaran.setText("");
+                // Jika menambahkan rencana baru
+                String id =
+                        rencanaService.buatIdPerjalananOtomatis();
 
-            txtId.requestFocus();
+                RencanaPerjalanan rencana =
+                        new RencanaPerjalanan(
+                                id, nama, tujuan, anggaran
+                        );
+
+                rencanaService.tambahRencana(rencana);
+
+                muatDataRencana();
+                updateStatistik();
+                resetForm();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Rencana perjalanan berhasil ditambahkan "
+                                + "dengan ID " + id + ".",
+                        "Berhasil",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+            }
 
         } catch (NumberFormatException e) {
 
@@ -562,6 +778,163 @@ public class RencanaPanel extends JPanel {
                     e.getMessage(),
                     "Input Tidak Valid",
                     JOptionPane.WARNING_MESSAGE
+            );
+        }
+    }
+
+    // Memilih lokasi penyimpanan file TXT
+    private File pilihLokasiEkspor(String namaAwal) {
+
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Simpan Rencana Perjalanan");
+        fileChooser.setSelectedFile(new File(namaAwal));
+
+        int pilihan = fileChooser.showSaveDialog(this);
+
+        if (pilihan != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+
+        File file = fileChooser.getSelectedFile();
+        String namaFile = file.getAbsolutePath();
+
+        if (!namaFile.toLowerCase().endsWith(".txt")) {
+            file = new File(namaFile + ".txt");
+        }
+
+        if (file.exists()) {
+
+            int konfirmasi = JOptionPane.showConfirmDialog(
+                    this,
+                    "File sudah ada. Apakah ingin menggantinya?",
+                    "Konfirmasi",
+                    JOptionPane.YES_NO_OPTION
+            );
+
+            if (konfirmasi != JOptionPane.YES_OPTION) {
+                return null;
+            }
+        }
+
+        return file;
+    }
+
+    // Ekspor semua rencana perjalanan
+    private void eksporSemuaRencana() {
+
+        try {
+
+            if (rencanaService.getDaftarRencana().isEmpty()) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Belum ada rencana perjalanan untuk diekspor.",
+                        "Data Kosong",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            File file = pilihLokasiEkspor(
+                    "Semua_Rencana_Perjalanan.txt"
+            );
+
+            if (file == null) {
+                return;
+            }
+
+            exporter.eksporSemuaKeTxt(
+                    rencanaService.getDaftarRencana(),
+                    file.getAbsolutePath()
+            );
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Semua rencana perjalanan berhasil diekspor!",
+                    "Ekspor Berhasil",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+        } catch (IOException | IllegalArgumentException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Ekspor gagal: " + e.getMessage(),
+                    "Ekspor Gagal",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    // Ekspor rencana perjalanan terpilih
+    private void eksporRencanaTerpilih() {
+
+        int barisTerpilih = tabel.getSelectedRow();
+
+        if (barisTerpilih == -1) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Pilih rencana perjalanan pada tabel terlebih dahulu.",
+                    "Belum Ada Pilihan",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        try {
+
+            int modelRow =
+                    tabel.convertRowIndexToModel(barisTerpilih);
+
+            String id = tableModel.getValueAt(
+                    modelRow, 0
+            ).toString();
+
+            RencanaPerjalanan rencana =
+                    rencanaService.cariRencana(id);
+
+            if (rencana == null) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Rencana perjalanan tidak ditemukan.",
+                        "Ekspor Gagal",
+                        JOptionPane.ERROR_MESSAGE
+                );
+
+                return;
+            }
+
+            File file = pilihLokasiEkspor(
+                    "RencanaPerjalanan_" + id + ".txt"
+            );
+
+            if (file == null) {
+                return;
+            }
+
+            exporter.eksporKeTxt(
+                    rencana,
+                    file.getAbsolutePath()
+            );
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Rencana perjalanan berhasil diekspor!",
+                    "Ekspor Berhasil",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+        } catch (IOException | IllegalArgumentException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Ekspor gagal: " + e.getMessage(),
+                    "Ekspor Gagal",
+                    JOptionPane.ERROR_MESSAGE
             );
         }
     }
