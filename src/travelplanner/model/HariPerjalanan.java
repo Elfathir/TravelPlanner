@@ -24,6 +24,30 @@ public class HariPerjalanan {
         daftarAgenda.add(agenda);
     }
 
+    // Menghapus agenda berdasarkan ID
+    public boolean hapusAgenda(String idAgenda) {
+        return daftarAgenda.removeIf(
+                agenda -> agenda.getIdAgenda().equals(idAgenda)
+        );
+    }
+
+    // Mengganti agenda lama dengan agenda baru
+    public boolean gantiAgenda(String idAgenda, ItemAgenda agendaBaru) {
+        if (agendaBaru == null) {
+            throw new IllegalArgumentException(
+                    "Agenda baru tidak boleh kosong.");
+        }
+
+        for (int i = 0; i < daftarAgenda.size(); i++) {
+            if (daftarAgenda.get(i).getIdAgenda().equals(idAgenda)) {
+                daftarAgenda.set(i, agendaBaru);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public double hitungTotalBiayaHarian() {
         double total = 0;
         for (ItemAgenda agenda : daftarAgenda) {
