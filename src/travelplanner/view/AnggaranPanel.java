@@ -6,6 +6,8 @@ import travelplanner.service.AnggaranService;
 import travelplanner.service.RencanaPerjalananService;
 
 import javax.swing.*;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -29,12 +31,18 @@ public class AnggaranPanel extends JPanel {
     private final RencanaPerjalananService rencanaService;
     private final AnggaranService anggaranService;
 
-    private final JTextField txtIdPerjalanan = new JTextField();
+    // Dropdown ID perjalanan
+    private final JComboBox<String> cmbIdPerjalanan =
+            new JComboBox<>();
 
     // Informasi perjalanan
-    private final JLabel lblNama = new JLabel("Belum ada perjalanan dipilih");
+    private final JLabel lblNama =
+            new JLabel("Belum ada perjalanan dipilih");
+
     private final JLabel lblDetail = new JLabel("-");
-    private final JLabel lblJenis = new JLabel("Jenis Anggaran: -");
+
+    private final JLabel lblJenis =
+            new JLabel("Jenis Anggaran: -");
 
     // Statistik anggaran
     private final JLabel lblBatas = new JLabel("Rp0");
@@ -43,13 +51,14 @@ public class AnggaranPanel extends JPanel {
     private final JLabel lblPersen = new JLabel("0%");
 
     // Progress bar dan status
-    private final JProgressBar progressBar = new JProgressBar(0, 100);
+    private final JProgressBar progressBar =
+            new JProgressBar(0, 100);
 
     private final JLabel lblStatus =
             new JLabel("Belum dievaluasi");
 
     private final JLabel lblKeterangan =
-            new JLabel("Masukkan ID perjalanan untuk memulai evaluasi.");
+            new JLabel("Pilih ID perjalanan untuk memulai evaluasi.");
 
     public AnggaranPanel(RencanaPerjalananService rencanaService) {
 
@@ -60,62 +69,90 @@ public class AnggaranPanel extends JPanel {
         setBackground(BACKGROUND);
 
         JPanel halaman = new JPanel();
-        halaman.setLayout(new BoxLayout(halaman, BoxLayout.Y_AXIS));
+        halaman.setLayout(
+                new BoxLayout(halaman, BoxLayout.Y_AXIS)
+        );
         halaman.setBackground(BACKGROUND);
 
         halaman.setBorder(
                 BorderFactory.createEmptyBorder(15, 20, 20, 20)
         );
 
-        // =========================
         // CARD PENCARIAN
-        // =========================
-
         JPanel pencarianCard = buatCard();
-
-        pencarianCard.setLayout(new BorderLayout(0, 12));
-
-        JLabel judulPencarian = buatJudul(
-                "Cari Rencana Perjalanan"
+        pencarianCard.setLayout(
+                new BorderLayout(0, 12)
         );
 
-        pencarianCard.add(judulPencarian, BorderLayout.NORTH);
+        JLabel judulPencarian =
+                buatJudul("Cari Rencana Perjalanan");
 
-        JPanel form = new JPanel(new BorderLayout(12, 0));
+        pencarianCard.add(
+                judulPencarian,
+                BorderLayout.NORTH
+        );
+
+        JPanel form = new JPanel(
+                new BorderLayout(12, 0)
+        );
         form.setOpaque(false);
 
-        txtIdPerjalanan.setFont(
+        cmbIdPerjalanan.setFont(
                 new Font("SansSerif", Font.PLAIN, 14)
         );
-
-        txtIdPerjalanan.setForeground(TEXT);
-        txtIdPerjalanan.setPreferredSize(new Dimension(200, 38));
-
-        txtIdPerjalanan.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(BORDER),
-                        BorderFactory.createEmptyBorder(5, 12, 5, 12)
-                )
+        cmbIdPerjalanan.setForeground(TEXT);
+        cmbIdPerjalanan.setBackground(Color.WHITE);
+        cmbIdPerjalanan.setPreferredSize(
+                new Dimension(200, 38)
         );
 
-        txtIdPerjalanan.setToolTipText(
-                "Masukkan ID perjalanan, contoh: P001"
+        // Perbarui daftar ID setiap dropdown akan dibuka
+        cmbIdPerjalanan.addPopupMenuListener(
+                new PopupMenuListener() {
+
+                    @Override
+                    public void popupMenuWillBecomeVisible(
+                            PopupMenuEvent e) {
+
+                        muatDaftarRencana();
+                    }
+
+                    @Override
+                    public void popupMenuWillBecomeInvisible(
+                            PopupMenuEvent e) {
+                    }
+
+                    @Override
+                    public void popupMenuCanceled(
+                            PopupMenuEvent e) {
+                    }
+                });
+
+        JButton btnEvaluasi =
+                buatTombol("Evaluasi Anggaran");
+
+        form.add(
+                cmbIdPerjalanan,
+                BorderLayout.CENTER
         );
 
-        JButton btnEvaluasi = buatTombol("Evaluasi Anggaran");
+        form.add(
+                btnEvaluasi,
+                BorderLayout.EAST
+        );
 
-        form.add(txtIdPerjalanan, BorderLayout.CENTER);
-        form.add(btnEvaluasi, BorderLayout.EAST);
+        pencarianCard.add(
+                form,
+                BorderLayout.CENTER
+        );
 
-        pencarianCard.add(form, BorderLayout.CENTER);
+        // Isi dropdown ID perjalanan
+        muatDaftarRencana();
 
         halaman.add(pencarianCard);
         halaman.add(Box.createVerticalStrut(15));
 
-        // =========================
         // INFORMASI PERJALANAN
-        // =========================
-
         JPanel infoCard = buatCard();
 
         infoCard.setLayout(
@@ -146,10 +183,7 @@ public class AnggaranPanel extends JPanel {
         halaman.add(infoCard);
         halaman.add(Box.createVerticalStrut(15));
 
-        // =========================
         // CARD STATISTIK
-        // =========================
-
         JPanel statistik = new JPanel(
                 new GridLayout(2, 2, 15, 15)
         );
@@ -184,22 +218,19 @@ public class AnggaranPanel extends JPanel {
         halaman.add(statistik);
         halaman.add(Box.createVerticalStrut(15));
 
-        // =========================
         // PROGRESS BAR ANGGARAN
-        // =========================
-
         JPanel progressCard = buatCard();
 
         progressCard.setLayout(
                 new BorderLayout(0, 15)
         );
 
-        JLabel judulProgress = buatJudul(
-                "Penggunaan Anggaran"
-        );
+        JLabel judulProgress =
+                buatJudul("Penggunaan Anggaran");
 
         progressCard.add(
-                judulProgress, BorderLayout.NORTH
+                judulProgress,
+                BorderLayout.NORTH
         );
 
         progressBar.setFont(
@@ -220,7 +251,8 @@ public class AnggaranPanel extends JPanel {
         progressBar.setString("0%");
 
         progressCard.add(
-                progressBar, BorderLayout.CENTER
+                progressBar,
+                BorderLayout.CENTER
         );
 
         JLabel infoProgress = new JLabel(
@@ -230,40 +262,34 @@ public class AnggaranPanel extends JPanel {
         infoProgress.setFont(
                 new Font("SansSerif", Font.PLAIN, 12)
         );
-
         infoProgress.setForeground(MUTED);
 
         progressCard.add(
-                infoProgress, BorderLayout.SOUTH
+                infoProgress,
+                BorderLayout.SOUTH
         );
 
         halaman.add(progressCard);
         halaman.add(Box.createVerticalStrut(15));
 
-        // =========================
         // STATUS EVALUASI
-        // =========================
-
         JPanel statusCard = buatCard();
 
         statusCard.setLayout(
                 new BoxLayout(statusCard, BoxLayout.Y_AXIS)
         );
 
-        JLabel judulStatus = buatJudul(
-                "Status Evaluasi"
-        );
+        JLabel judulStatus =
+                buatJudul("Status Evaluasi");
 
         lblStatus.setFont(
                 new Font("SansSerif", Font.BOLD, 22)
         );
-
         lblStatus.setForeground(MUTED);
 
         lblKeterangan.setFont(
                 new Font("SansSerif", Font.PLAIN, 13)
         );
-
         lblKeterangan.setForeground(MUTED);
 
         statusCard.add(judulStatus);
@@ -273,13 +299,9 @@ public class AnggaranPanel extends JPanel {
         statusCard.add(lblKeterangan);
 
         halaman.add(statusCard);
-
         halaman.add(Box.createVerticalGlue());
 
-        // =========================
         // SCROLL HALAMAN
-        // =========================
-
         JScrollPane scrollPane = new JScrollPane(halaman);
 
         scrollPane.setBorder(null);
@@ -289,31 +311,48 @@ public class AnggaranPanel extends JPanel {
         );
 
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-
         scrollPane.getViewport().setBackground(BACKGROUND);
 
         add(scrollPane, BorderLayout.CENTER);
 
-        // Aksi tombol dan tombol Enter
+        // Aksi tombol evaluasi
         btnEvaluasi.addActionListener(
-                e -> evaluasiAnggaran()
-        );
-
-        txtIdPerjalanan.addActionListener(
                 e -> evaluasiAnggaran()
         );
     }
 
-    // =========================
-    // MEMBUAT CARD
-    // =========================
+    // MENGISI DROPDOWN ID PERJALANAN
+    private void muatDaftarRencana() {
 
+        Object pilihanSebelumnya =
+                cmbIdPerjalanan.getSelectedItem();
+
+        cmbIdPerjalanan.removeAllItems();
+
+        for (RencanaPerjalanan rencana :
+                rencanaService.getDaftarRencana()) {
+
+            cmbIdPerjalanan.addItem(
+                    rencana.getIdPerjalanan()
+            );
+        }
+
+        if (pilihanSebelumnya != null) {
+            cmbIdPerjalanan.setSelectedItem(
+                    pilihanSebelumnya
+            );
+        }
+    }
+
+    // MEMBUAT CARD
     private JPanel buatCard() {
 
         JPanel card = new RoundedPanel(Color.WHITE);
 
         card.setBorder(
-                BorderFactory.createEmptyBorder(18, 20, 18, 20)
+                BorderFactory.createEmptyBorder(
+                        18, 20, 18, 20
+                )
         );
 
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -337,11 +376,15 @@ public class AnggaranPanel extends JPanel {
 
     // Membuat card statistik
     private JPanel buatCardStatistik(
-            String judul, JLabel nilai, Color warna) {
+            String judul,
+            JLabel nilai,
+            Color warna) {
 
         JPanel card = buatCard();
 
-        card.setLayout(new BorderLayout(0, 10));
+        card.setLayout(
+                new BorderLayout(0, 10)
+        );
 
         JLabel label = new JLabel(judul);
 
@@ -363,10 +406,7 @@ public class AnggaranPanel extends JPanel {
         return card;
     }
 
-    // =========================
     // TOMBOL MODERN
-    // =========================
-
     private JButton buatTombol(String teks) {
 
         JButton tombol = new JButton(teks) {
@@ -407,7 +447,9 @@ public class AnggaranPanel extends JPanel {
         tombol.setContentAreaFilled(false);
         tombol.setOpaque(false);
 
-        tombol.setPreferredSize(new Dimension(180, 38));
+        tombol.setPreferredSize(
+                new Dimension(180, 38)
+        );
 
         tombol.setCursor(
                 new Cursor(Cursor.HAND_CURSOR)
@@ -433,10 +475,7 @@ public class AnggaranPanel extends JPanel {
         return tombol;
     }
 
-    // =========================
     // FORMAT RUPIAH
-    // =========================
-
     private String formatRupiah(double nilai) {
 
         NumberFormat format =
@@ -450,10 +489,7 @@ public class AnggaranPanel extends JPanel {
         return format.format(nilai);
     }
 
-    // =========================
     // RESET HASIL
-    // =========================
-
     private void resetHasil() {
 
         lblNama.setText("Belum ada perjalanan dipilih");
@@ -475,28 +511,32 @@ public class AnggaranPanel extends JPanel {
         lblStatus.setForeground(MUTED);
 
         lblKeterangan.setText(
-                "Masukkan ID perjalanan untuk memulai evaluasi."
+                "Pilih ID perjalanan untuk memulai evaluasi."
         );
     }
 
-    // =========================
     // LOGIKA EVALUASI ANGGARAN
-    // =========================
-
     private void evaluasiAnggaran() {
 
         resetHasil();
 
         try {
 
-            String id = txtIdPerjalanan.getText().trim();
+            // Perbarui daftar ID perjalanan
+            muatDaftarRencana();
 
-            if (id.isEmpty()) {
+            Object pilihanId =
+                    cmbIdPerjalanan.getSelectedItem();
+
+            if (pilihanId == null) {
 
                 throw new IllegalArgumentException(
-                        "ID perjalanan wajib diisi."
+                        "Belum ada rencana perjalanan. "
+                                + "Silakan tambahkan rencana perjalanan terlebih dahulu."
                 );
             }
+
+            String id = pilihanId.toString();
 
             RencanaPerjalanan rencana =
                     rencanaService.cariRencana(id);
@@ -505,6 +545,13 @@ public class AnggaranPanel extends JPanel {
 
                 throw new IllegalArgumentException(
                         "Rencana perjalanan tidak ditemukan."
+                );
+            }
+
+            if (rencana.getAnggaran() == null) {
+
+                throw new IllegalArgumentException(
+                        "Rencana perjalanan belum memiliki anggaran."
                 );
             }
 
@@ -573,10 +620,7 @@ public class AnggaranPanel extends JPanel {
             // Teks tetap menampilkan persentase sebenarnya
             progressBar.setString(teksPersen);
 
-            // =========================
             // STATUS ANGGARAN
-            // =========================
-
             if (status) {
 
                 lblStatus.setText("Anggaran mencukupi");
@@ -624,10 +668,7 @@ public class AnggaranPanel extends JPanel {
         }
     }
 
-    // =========================
     // PANEL SUDUT MELENGKUNG
-    // =========================
-
     private static class RoundedPanel extends JPanel {
 
         private final Color warna;
